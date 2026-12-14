@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jay Wrong Counter</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <link rel="apple-touch-icon" href="icon.png" />
+  <meta name="theme-color" content="#c82828" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+      background: #1b1b1f;
+      color: #181818;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #fff;
+      border-radius: 14px;
+      border-top: 10px solid #c82828;
+      overflow: hidden;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+    .banner {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 5;
+      max-height: 50vh;
+      object-fit: cover;
+      object-position: 50% 30%;
+      background: #000;
+    }
+    /* wide screens: photo on the left, counter on the right */
+    @media (min-width: 760px) and (min-height: 480px) {
+      .card {
+        max-width: 760px;
+        display: grid;
+        grid-template-columns: 340px 1fr;
+        align-items: center;
+      }
+      .banner { max-height: none; }
+    }
+    h1 {
+      margin: 0;
+      padding: 24px 16px 0;
+      font-size: clamp(1.15rem, 4.6vw, 1.45rem);
+      font-weight: 700;
+    }
+    .count {
+      margin: 0;
+      padding: 8px 16px 12px;
+      font-size: clamp(4.5rem, 26vw, 7rem);
+      font-weight: 700;
+      line-height: 1.1;
+      color: #c82828;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+    .count.bump { animation: bump 0.18s ease-out; }
+    @keyframes bump {
+      0%   { transform: scale(1); }
+      40%  { transform: scale(1.12); }
+      100% { transform: scale(1); }
+    }
+    button {
+      display: block;
+      width: calc(100% - 48px);
+      max-width: 440px;
+      margin: 6px auto 28px;
+      padding: 18px 16px;
+      font: inherit;
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #fff;
+      background: #c82828;
+      border: 0;
+      border-radius: 10px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: background-color 0.12s, transform 0.05s;
+    }
+    button:hover { background: #de3c3c; }
+    button:active { background: #a01c1c; transform: translateY(1px); }
+    button:focus-visible { outline: 3px solid #181818; outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) {
+      .count.bump { animation: none; }
+      button { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <img class="banner" src="banner.jpg" width="960" height="1200" alt="" />
+    <div class="panel">
+      <h1>Times Jay has been Wrong</h1>
+      <p class="count" id="count" aria-live="polite">0</p>
+      <button type="button" id="wrong">Jay Was Wrong</button>
+    </div>
+  </main>
+
+  <script>
+    // The count is kept in this browser's local storage, so it survives
+    // closing the tab but is separate for each browser and device.
+    // It resets to 0 at midnight, local time on whatever device opens the page.
+    var COUNT_KEY = 'jayWrongCount';
+    var DAY_KEY = 'jayWrongDay';
+    var countEl = document.getElementById('count');
+    var count = 0;
+    var day = todayString();
+
+    function todayString() {
+      var d = new Date();
+      function pad(n) { return (n < 10 ? '0' : '') + n; }
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(COUNT_KEY, String(count));
+        localStorage.setItem(DAY_KEY, day);
+      } catch (e) { /* storage blocked: the count just lives until the tab closes */ }
+    }
+
+    function render() {
+      countEl.textContent = count;
+    }
+
+    // Start a fresh count if the local date has changed since the last one
+    function checkNewDay() {
+      var now = todayString();
+      if (now !== day) {
+        day = now;
+        count = 0;
+        save();
+        render();
+      }
+    }
+
+    try {
+      var saved = parseInt(localStorage.getItem(COUNT_KEY), 10);
+      if (saved > 0 && localStorage.getItem(DAY_KEY) === day) count = saved;
+    } catch (e) { /* storage blocked: count just starts at 0 */ }
+
+    document.getElementById('wrong').addEventListener('click', function () {
+      checkNewDay();
+      count += 1;
+      render();
+      save();
+      countEl.classList.remove('bump');
+      void countEl.offsetWidth; // restart the animation
+      countEl.classList.add('bump');
+    });
+
+    // Catch midnight while the page is sitting open, and when coming back to the tab
+    setInterval(checkNewDay, 15000);
+    document.addEventListener('visibilitychange', checkNewDay);
+    window.addEventListener('focus', checkNewDay);
+
+    render();
+  </script>
+</body>
+</html>
